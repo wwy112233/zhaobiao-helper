@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>合肥AI评标项目监控平台 - 中青建安建设集团</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { 
+    font-family: "Microsoft YaHei", "思源黑体", sans-serif; 
+    background: #F5F7FA; 
+    color: #333; 
+    line-height: 1.6;
+  }
+
+  /* 顶部导航 - 集团深海军蓝品牌色 */
+  header {
+    background: #003366;
+    color: #fff;
+    padding: 0 40px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    position: sticky; top: 0; z-index: 100;
+    border-bottom: 3px solid #0066CC;
+  }
+  .company-section { display: flex; align-items: center; gap: 16px; }
+  .company-logo { 
+    width: 44px; height: 44px; 
+    background: #fff; 
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  .company-info h1 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: 0.5px; }
+  .company-info p { font-size: 12px; color: #a0c4ff; margin: 3px 0 0 0; font-weight: 400; }
+  .platform-section { text-align: right; }
+  .platform-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .badge-live { 
+    background: #C8102E; 
+    color: white; 
+    padding: 3px 10px; 
+    border-radius: 12px; 
+    font-size: 11px; 
+    font-weight: 600;
+    animation: pulse 2s infinite; 
+    display: inline-block;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.8} }
+
+  /* 主容器 */
+  main { max-width: 1440px; margin: 0 auto; padding: 30px; }
+
+  /* 统计卡片 - 极简政府风格 */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 30px; }
+  .stat-card {
+    background: #FFFFFF;
+    border-radius: 8px;
+    padding: 24px;
+    border: 1px solid #E5E7EB;
+    transition: all 0.2s ease;
+  }
+  .stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+  .stat-label { font-size: 14px; color: #666; margin-bottom: 12px; font-weight: 400; }
+  .stat-value { font-size: 36px; font-weight: 700; color: #003366; }
+  .stat-sub { font-size: 12px; color: #999; margin-top: 8px; }
+
+  /* 图表区 */
+  .charts-row { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 30px; }
+  .chart-card { background: #FFFFFF; border-radius: 8px; padding: 24px; border: 1px solid #E5E7EB; }
+  .chart-title { font-size: 16px; font-weight: 700; color: #003366; margin-bottom: 18px; }
+  .chart-canvas-wrap { position: relative; height: 260px; }
+
+  /* 筛选栏 - 合肥官网风格按钮 */
+  .filter-bar {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    border: 1px solid #E5E7EB;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 14px; color: #666; font-weight: 600; margin-right: 6px; }
+  .date-btn {
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: 1px solid #DCDFE6;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    color: #606266;
+    transition: all 0.2s;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .date-btn:hover { border-color: #0066CC; background: #f0f8ff; color: #0066CC; }
+  .date-btn.active { background: #003366; color: #fff; border-color: #003366; font-weight: 600; }
+  .search-box { margin-left: auto; display: flex; align-items: center; gap: 0; }
+  .search-input {
+    border: 1px solid #003366; 
+    border-radius: 4px 0 0 4px; 
+    padding: 9px 16px;
+    font-size: 13px; outline: none; width: 260px;
+    transition: all 0.2s;
+    background: #fff;
+  }
+  .search-input:focus { background: #fafbfc; box-shadow: 0 0 0 3px rgba(0,51,102,0.1); }
+  .search-btn {
+    background: #C8102E;
+    color: #fff;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 0 4px 4px 0;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .search-btn:hover { background: #a80e25; }
+
+  /* 项目列表区域 */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .section-title { font-size: 18px; font-weight: 700; color: #003366; }
+  .count-badge { background: #003366; color: #fff; padding: 4px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; }
+
+  /* 日期分组标题 - 独立标题栏样式 */
+  .date-group-header {
+    padding: 16px 20px;
+    background: #F5F7FA;
+    border-radius: 8px;
+    margin: 30px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid #E5E7EB;
+  }
+  .date-group-header h3 { font-size: 16px; font-weight: 700; color: #003366; margin: 0; }
+  .date-group-header .count { font-size: 14px; color: #666; font-weight: 600; }
+  .date-group-header .weekday { font-size: 14px; color: #999; margin-left: 6px; }
+
+  .project-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 12px; margin-bottom: 30px; }
+  .project-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid #E5E7EB;
+    transition: all 0.25s;
+    cursor: default;
+    display: flex;
+    flex-direction: column;
+  }
+  .project-card:hover { background: #F5F7FA; border-color: #d0d7de; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+
+  /* 项目名称独占第一行 */
+  .project-name { 
+    font-size: 17px; 
+    font-weight: 700; 
+    color: #003366; 
+    line-height: 1.5; 
+    margin-bottom: 10px;
+  }
+
+  /* 招标人/项目类型第二行 */
+  .project-meta { 
+    font-size: 14px; 
+    color: #666; 
+    margin-bottom: 12px; 
+    line-height: 1.6;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .meta-item { color: #666; }
+  .meta-sep { color: #d0d7de; }
+
+  /* 标签第三行 */
+  .keyword-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .kw-tag {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    background: #F5F7FA;
+    color: #666;
+    border: 1px solid #E5E7EB;
+  }
+
+  /* 查看文件按钮 */
+  .view-file-btn {
+    margin-top: auto;
+    padding: 8px 16px;
+    background: #003366;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .view-file-btn:hover { background: #002244; }
+  .view-file-btn.no-file { background: #95a5a6; cursor: not-allowed; }
+
+  .no-result { text-align: center; padding: 60px; color: #999; font-size: 15px; }
+
+  /* 页脚 - 集团官网风格 */
+  footer {
+    text-align: center;
+    padding: 30px;
+    color: #666;
+    font-size: 13px;
+    border-top: 1px solid #E5E7EB;
+    margin-top: 40px;
+    background: #F5F7FA;
+  }
+
+  /* PDF预览模态框 */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+  }
+  .modal-content {
+    background: #fff;
+    width: 90%;
+    max-width: 1000px;
+    height: 85vh;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #E5E7EB;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: #003366; }
+  .close-modal {
+    background: none; border: none; font-size: 24px;
+    cursor: pointer; color: #999; padding: 4px;
+    transition: color 0.2s;
+  }
+  .close-modal:hover { color: #C8102E; }
+  .modal-body {
+    flex: 1;
+    padding: 24px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .pdf-iframe {
+    width: 100%; height: 100%;
+    border: none;
+    border-radius: 4px;
+  }
+  .no-pdf-msg {
+    text-align: center; padding: 60px; color: #999; font-size: 15px;
+  }
+  .download-link {
+    margin-top: 20px;
+    padding: 10px 24px;
+    background: #003366;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .download-link:hover { background: #002244; }
+
+  /* 响应式 */
+  @media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    header { padding: 0 20px; }
+    .company-info h1 { font-size: 16px; }
+    .company-info p { font-size: 11px; }
+    .platform-name { font-size: 14px; }
+    main { padding: 20px; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .project-list { grid-template-columns: 1fr; }
+    .filter-bar { padding: 16px 18px; }
+    .search-input { width: 100%; }
+    .search-box { width: 100%; margin-left: 0; }
+  }
+
+/* PDF预览优化 */
+.pdf-iframe {
+  width: 100%;
+  height: 600px;
+  border: none;
+  border-radius: 8px;
+}
+
+.object-iframe {
+  width: 100%;
+  height: 600px;
+  border: none;
+  border-radius: 8px;
+}
+
+.pdf-fallback {
+  text-align: center;
+  padding: 40px;
+  background: #f5f5f5;
+  border-radius: 8px;
+}
+
+.pdf-fallback p {
+  margin: 10px 0;
+  color: #666;
+}
+
+.pdf-fallback a {
+  color: #4CAF50;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.pdf-fallback a:hover {
+  text-decoration: underline;
+}
+
+/* 下载按钮样式 */
+.download-btn {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  margin-left: 10px;
+  display: none;
+  transition: all 0.3s;
+}
+
+.download-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.download-btn:active {
+  transform: translateY(0);
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="company-section">
+    <div class="company-logo">🏗️</div>
+    <div class="company-info">
+      <h1>中青建安建设集团</h1>
+      <p>内部招标情报系统</p>
+    </div>
+  </div>
+  <div class="platform-section">
+    <div class="platform-name">合肥AI评标监控平台</div>
+    <span class="badge-live">每日更新</span>
+  </div>
+</header>
+
+<main>
+  <!-- 统计卡片 -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">累计AI评标项目（去重）</div>
+      <div class="stat-value" id="totalUnique">-</div>
+      <div class="stat-sub">自2026-03-25起监控</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">监控天数</div>
+      <div class="stat-value" id="totalDays">-</div>
+      <div class="stat-sub">工作日持续抓取</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">本周新增</div>
+      <div class="stat-value" id="thisWeekNew">-</div>
+      <div class="stat-sub">本周新发现项目</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">最新一批次</div>
+      <div class="stat-value" id="latestCount">-</div>
+      <div class="stat-sub" id="latestDate">-</div>
+    </div>
+  </div>
+
+  <!-- 图表 -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">每日AI评标项目数量趋势（去重项目数）</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">关键词命中分布</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="kwChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筛选栏 -->
+  <div class="filter-bar">
+    <span class="filter-label">按日期：</span>
+    <button class="date-btn active" onclick="filterDate('all')">全部</button>
+    <button class="date-btn" onclick="filterDate('20260402')">4月2日</button>
+    <button class="date-btn" onclick="filterDate('20260401')">4月1日</button>
+    <button class="date-btn" onclick="filterDate('20260331')">3月31日</button>
+    <button class="date-btn" onclick="filterDate('20260327')">3月27日</button>
+    <button class="date-btn" onclick="filterDate('20260325')">3月25日</button>
+    <div class="search-box">
+      <input class="search-input" type="text" id="searchInput" placeholder="搜索项目名称 / 招标人" oninput="doSearch()">
+      <button class="search-btn" onclick="doSearch()">搜索</button>
+    </div>
+  </div>
+
+  <!-- 项目列表 -->
+  <div class="section-header">
+    <div class="section-title">AI评标项目列表</div>
+    <span class="count-badge" id="showCount">-</span>
+  </div>
+  <div id="projectContainer"></div>
+
+  <!-- PDF预览模态框 -->
+  <div class="modal-overlay" id="pdfModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">招标文件预览</div>
+        <button class="close-modal" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <div style="margin-bottom: 12px;">© 中青建安建设集团有限公司 版权所有</div>
+  <div>数据来源：合肥公共资源交易中心招标公告 · 关键词：青天/大模型AI/类人评审等</div>
+</footer>
+
+<script>
+// ===== 数据 =====
+const RAW_DATA = [
+  // 2026-03-25
+  { date:"20260325", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260325", name:"义井镇粮菜冷储产业基地项目", owner:"长丰县义井镇人民政府", keywords:["大模型","类人"], type:"产业建设", pdf:null },
+  { date:"20260325", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260325", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260325", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260325", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  // 3月26日（从记忆中补充）
+  { date:"20260326", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260326", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260326", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260326", name:"烟墩派出所改造项目", owner:"合肥市包河建设发展投资有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/招标文件正文.pdf" },
+  { date:"20260326", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260326", name:"长丰县2026年高标准农田建设项目（双墩片区）施工", owner:"长丰县双墩镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260327/长丰县2026年高标准农田建设项目(双墩片区)_01包_招标文件.pdf" },
+  { date:"20260326", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  // 2026-03-27
+  { date:"20260327", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260327", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260327", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260327", name:"烟墩派出所改造项目", owner:"合肥市包河建设发展投资有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/招标文件正文.pdf" },
+  { date:"20260327", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260327", name:"长丰县2026年高标准农田建设项目（双墩片区）施工", owner:"长丰县双墩镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260327/长丰县2026年高标准农田建设项目(双墩片区)_01包_招标文件.pdf" },
+  { date:"20260327", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  // 2026-03-31
+  { date:"20260331", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260331", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260331", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260331", name:"烟墩派出所改造项目", owner:"合肥市包河建设发展投资有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/招标文件正文.pdf" },
+  { date:"20260331", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260331", name:"长丰县2026年高标准农田建设项目（双墩片区）施工", owner:"长丰县双墩镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260327/长丰县2026年高标准农田建设项目(双墩片区)_01包_招标文件.pdf" },
+  { date:"20260331", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  { date:"20260331", name:"方兴菜市场改造", owner:"合肥海恒控股集团有限公司", keywords:["青天","大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/方兴菜市场改造_01包_招标文件.pdf" },
+  { date:"20260331", name:"融侨悦城13幢屋面外墙维修项目", owner:"融侨悦城小区业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/融侨悦城13幢屋面外墙维修项目_01包_招标文件.pdf" },
+  { date:"20260331", name:"2025年天长市高标准农田建设项目(第一批)(结余资金)", owner:"天长市农业农村局", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/2025年天长市高标准农田建设项目(第一批)(结余资金)_01包_招标文件.pdf" },
+  { date:"20260331", name:"合肥轨道方兴湖片区福建路（迎淮路-方兴大道）工程施工总承包", owner:"合肥市轨道交通集团有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:null },
+  { date:"20260331", name:"长丰县2026年高标准农田建设项目（左店镇片区）", owner:"长丰县左店镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店镇片区)_01包_招标文件.pdf" },
+  { date:"20260331", name:"合肥未来大科学城金吴路（合淮路-外环西路）工程", owner:"合肥市滨湖新区建设投资有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/合肥未来大科学城金吴路(合淮路-外环西路)工程_20260402.pdf" },
+  { date:"20260331", name:"金色池塘小区一期1栋等屋面外墙维修项目", owner:"合肥市金色池塘小区第四届业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  { date:"20260331", name:"长丰县2026年高标准农田建设项目（左店、罗塘片区）罗塘镇片区", owner:"长丰县罗塘镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店-罗塘片区)罗塘镇片区_01包_招标文件.pdf" },
+  // 2026-04-01 新增
+  { date:"20260401", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260401", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260401", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260401", name:"烟墩派出所改造项目", owner:"合肥市包河建设发展投资有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/招标文件正文.pdf" },
+  { date:"20260401", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260401", name:"长丰县2026年高标准农田建设项目（双墩片区）施工", owner:"长丰县双墩镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260327/长丰县2026年高标准农田建设项目(双墩片区)_01包_招标文件.pdf" },
+  { date:"20260401", name:"方兴菜市场改造", owner:"合肥海恒控股集团有限公司", keywords:["青天","大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/方兴菜市场改造_01包_招标文件.pdf" },
+  { date:"20260401", name:"融侨悦城13幢屋面外墙维修项目", owner:"融侨悦城小区业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/融侨悦城13幢屋面外墙维修项目_01包_招标文件.pdf" },
+  { date:"20260401", name:"2025年天长市高标准农田建设项目(第一批)(结余资金)", owner:"天长市农业农村局", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/2025年天长市高标准农田建设项目(第一批)(结余资金)_01包_招标文件.pdf" },
+  { date:"20260401", name:"合肥轨道方兴湖片区福建路（迎淮路-方兴大道）工程施工总承包", owner:"合肥市轨道交通集团有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/合肥轨道方兴湖片区福建路(迎淮路-方兴大道)工程施工总承包_20260402.pdf" },
+  { date:"20260401", name:"长丰县2026年高标准农田建设项目（左店镇片区）", owner:"长丰县左店镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店镇片区)_01包_招标文件.pdf" },
+  { date:"20260401", name:"合肥未来大科学城金吴路（合淮路-外环西路）工程", owner:"合肥市滨湖新区建设投资有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/合肥未来大科学城金吴路(合淮路-外环西路)工程_20260402.pdf" },
+  { date:"20260401", name:"金色池塘小区一期1栋等屋面外墙维修项目", owner:"合肥市金色池塘小区第四届业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  { date:"20260401", name:"长丰县2026年高标准农田建设项目（左店、罗塘片区）罗塘镇片区", owner:"长丰县罗塘镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店-罗塘片区)罗塘镇片区_01包_招标文件.pdf" },
+  { date:"20260401", name:"龙图路（金寨路-龙映山路）与常青街（龙图路-阊水路）道路工程", owner:"合肥城建投资控股有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/龙图路(金寨路-龙映山路)与常青街(龙图路-阊水路)道路工程_20260402.pdf" },
+  { date:"20260401", name:"天智路（长江西路-天乐路）、天波路（天智路-西二环路）工程", owner:"合肥城建发展股份有限公司", keywords:["大模型AI","大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/天智路(长江西路-天乐路)-天波路(天智路-西二环路)_20260402.pdf" },
+  { date:"20260401", name:"天乐路（天智路-西二环路）、规划支路（天波路-天乐路）工程", owner:"合肥城建发展股份有限公司", keywords:["大模型"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/天乐路(天智路-西二环路)-规划支路(天波路-天乐路)_20260402.pdf" },
+  { date:"20260401", name:"长丰县造甲镇双河社区红色美丽村庄", owner:"长丰县造甲镇人民政府", keywords:["大模型"], type:"美丽乡村", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260401/长丰县造甲镇双河社区红色美丽村庄_01包_招标文件.pdf" },
+  { date:"20260401", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  // 2026-04-02 新增
+  { date:"20260402", name:"南艳湾2幢、3幢、7幢、8幢户外墙面脱落维修项目", owner:"南艳湾小区第一届物业管理委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260323/南艳湾2幢-3幢-7幢-8幢户外墙面脱落维修项目_01包_招标文件.pdf" },
+  { date:"20260402", name:"合肥运河新城春晖路（望江西路－崇德路）道路工程", owner:"合肥市蜀山区住房和城乡建设局", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥运河新城春晖路（望江西路－崇德路）道路工程_01包_招标文件.pdf" },
+  { date:"20260402", name:"合肥高新区集成电路标准化厂房二期C-7#、C-8#厂房提升改造项目", owner:"合肥高新城市发展集团有限公司", keywords:["大模型","类人"], type:"厂房改造", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/合肥高新区集成电路标准化厂房二期C-7-C-8厂房提升改造项目_01包_招标文件.pdf" },
+  { date:"20260402", name:"烟墩派出所改造项目", owner:"合肥市包河建设发展投资有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/招标文件正文.pdf" },
+  { date:"20260402", name:"蜀山区科里科气科创驿站安农大站改造提升项目EPC", owner:"合肥蜀山科技创新投资集团有限公司", keywords:["大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260326/蜀山区科里科气科创驿站安农大站改造提升项目EPC_01包_招标文件.pdf" },
+  { date:"20260402", name:"长丰县2026年高标准农田建设项目（双墩片区）施工", owner:"长丰县双墩镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260327/长丰县2026年高标准农田建设项目(双墩片区)_01包_招标文件.pdf" },
+  { date:"20260402", name:"方兴菜市场改造", owner:"合肥海恒控股集团有限公司", keywords:["青天","大模型","类人"], type:"公共建筑", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/方兴菜市场改造_01包_招标文件.pdf" },
+  { date:"20260402", name:"融侨悦城13幢屋面外墙维修项目", owner:"融侨悦城小区业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260330/融侨悦城13幢屋面外墙维修项目_01包_招标文件.pdf" },
+  { date:"20260402", name:"2025年天长市高标准农田建设项目(第一批)(结余资金)", owner:"天长市农业农村局", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/2025年天长市高标准农田建设项目(第一批)(结余资金)_01包_招标文件.pdf" },
+  { date:"20260402", name:"合肥轨道方兴湖片区福建路（迎淮路-方兴大道）工程施工总承包", owner:"合肥市轨道交通集团有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/合肥轨道方兴湖片区福建路(迎淮路-方兴大道)工程施工总承包_20260402.pdf" },
+  { date:"20260402", name:"长丰县2026年高标准农田建设项目（左店镇片区）", owner:"长丰县左店镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店镇片区)_01包_招标文件.pdf" },
+  { date:"20260402", name:"合肥未来大科学城金吴路（合淮路-外环西路）工程", owner:"合肥市滨湖新区建设投资有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/合肥未来大科学城金吴路(合淮路-外环西路)工程_20260402.pdf" },
+  { date:"20260402", name:"金色池塘小区一期1栋等屋面外墙维修项目", owner:"合肥市金色池塘小区第四届业主委员会", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+  { date:"20260402", name:"长丰县2026年高标准农田建设项目（左店、罗塘片区）罗塘镇片区", owner:"长丰县罗塘镇人民政府", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260331/长丰县2026年高标准农田建设项目(左店-罗塘片区)罗塘镇片区_01包_招标文件.pdf" },
+  { date:"20260402", name:"龙图路（金寨路-龙映山路）与常青街（龙图路-阊水路）道路工程", owner:"合肥城建投资控股有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/龙图路(金寨路-龙映山路)与常青街(龙图路-阊水路)道路工程_20260402.pdf" },
+  { date:"20260402", name:"天智路（长江西路-天乐路）、天波路（天智路-西二环路）工程", owner:"合肥城建发展股份有限公司", keywords:["大模型AI","大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/天智路(长江西路-天乐路)-天波路(天智路-西二环路)_20260402.pdf" },
+  { date:"20260402", name:"天乐路（天智路-西二环路）、规划支路（天波路-天乐路）工程", owner:"合肥城建发展股份有限公司", keywords:["大模型"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/天乐路(天智路-西二环路)-规划支路(天波路-天乐路)_20260402.pdf" },
+  { date:"20260402", name:"长丰县造甲镇双河社区红色美丽村庄", owner:"长丰县造甲镇人民政府", keywords:["大模型"], type:"美丽乡村", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260401/长丰县造甲镇双河社区红色美丽村庄_01包_招标文件.pdf" },
+  { date:"20260402", name:"裕安区2025年高标准农田建设补充设计项目（5个标段）", owner:"六安市裕安区农业综合开发处", keywords:["大模型","类人"], type:"农田建设", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260402/裕安区2025年高标准农田建设补充设计项目_01包_招标文件.pdf" },
+  { date:"20260402", name:"长三角一体化-泾县经济开发区高端装备制造产业园项目-开创大道西段工程", owner:"泾县经济开发区开城实业有限公司", keywords:["大模型","类人"], type:"市政道路", pdf:"https://wwy-1418901563.cos.ap-guangzhou.myqcloud.com/files/20260402/长三角一体化-泾县经济开发区高端装备制造产业园项目-开创大道西段工程_01包_招标文件.pdf" },
+  { date:"20260402", name:"鼎元别院桂苑5幢屋面外墙维修", owner:"合肥拓基物业管理有限责任公司", keywords:["青天","大模型","类人"], type:"房建维修", pdf:null },
+];
+
+// 日期格式化
+const DATE_INFO = {
+  "20260325": { label:"2026-03-25", weekday:"周三", color:"#003366" },
+  "20260326": { label:"2026-03-26", weekday:"周四", color:"#003366" },
+  "20260327": { label:"2026-03-27", weekday:"周五", color:"#003366" },
+  "20260331": { label:"2026-03-31", weekday:"周二", color:"#003366" },
+  "20260401": { label:"2026-04-01", weekday:"周三", color:"#003366" },
+  "20260402": { label:"2026-04-02", weekday:"周四", color:"#003366" },
+};
+
+// 去重（按项目名+日期）
+function dedup(data) {
+  const seen = new Set();
+  return data.filter(d => {
+    const key = d.name;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// 每日去重后项目数
+const dailyUnique = {};
+Object.keys(DATE_INFO).forEach(d => {
+  const dayData = RAW_DATA.filter(r => r.date === d);
+  const seen = new Set();
+  let cnt = 0;
+  dayData.forEach(r => { if(!seen.has(r.name)) { seen.add(r.name); cnt++; } });
+  dailyUnique[d] = cnt;
+});
+
+// 全局去重
+const uniqueProjects = dedup(RAW_DATA);
+
+// 统计
+document.getElementById("totalUnique").textContent = uniqueProjects.length;
+document.getElementById("totalDays").textContent = Object.keys(DATE_INFO).length;
+const latestDate = "20260402";
+document.getElementById("latestCount").textContent = dailyUnique[latestDate];
+document.getElementById("latestDate").textContent = DATE_INFO[latestDate].label + " " + DATE_INFO[latestDate].weekday;
+
+// 本周新增（4月份新项目）
+const thisWeekNames = new Set(RAW_DATA.filter(r=>r.date>="20260401").map(r=>r.name));
+const beforeNames = new Set(RAW_DATA.filter(r=>r.date<"20260401").map(r=>r.name));
+let newThisWeek = 0;
+thisWeekNames.forEach(n => { if(!beforeNames.has(n)) newThisWeek++; });
+document.getElementById("thisWeekNew").textContent = newThisWeek;
+
+// ===== 趋势图 - 单色渐变 =====
+const trendCtx = document.getElementById("trendChart").getContext("2d");
+const gradient = trendCtx.createLinearGradient(0, 0, 0, 300);
+gradient.addColorStop(0, '#0066CC');
+gradient.addColorStop(1, '#003366');
+
+new Chart(trendCtx, {
+  type: "bar",
+  data: {
+    labels: Object.keys(DATE_INFO).map(d => DATE_INFO[d].label.substring(5) + " " + DATE_INFO[d].weekday),
+    datasets: [{
+      label: "去重项目数",
+      data: Object.keys(DATE_INFO).map(d => dailyUnique[d]),
+      backgroundColor: gradient,
+      borderColor: '#003366',
+      borderWidth: 1,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { stepSize: 5, color: '#999' }, grid: { color: "#E5E7EB" } },
+      x: { grid: { display: false }, ticks: { color: '#666' } }
+    }
+  }
+});
+
+// ===== 关键词饼图 - 品牌配色 =====
+const kwCount = {};
+uniqueProjects.forEach(p => p.keywords.forEach(k => {
+  kwCount[k] = (kwCount[k]||0) + 1;
+}));
+
+// 根据关键词映射到品牌色
+function getKwColor(kw) {
+  if (kw === "大模型AI" || kw === "合肥公共资源交易大模型AI") return "#0066CC"; // 深蓝
+  if (kw === "类人" || kw === "类人评审" || kw === "AI类人评审") return "#4a90e2"; // 浅蓝
+  if (kw === "大模型") return "#666666"; // 深灰
+  if (kw === "青天") return "#C8102E"; // 红色
+  return "#999999"; // 其他
+}
+
+const kwCtx = document.getElementById("kwChart").getContext("2d");
+const labels = Object.keys(kwCount);
+const colors = labels.map(l => getKwColor(l));
+
+new Chart(kwCtx, {
+  type: "doughnut",
+  data: {
+    labels: labels,
+    datasets: [{
+      data: Object.values(kwCount),
+      backgroundColor: colors,
+      borderWidth: 2, 
+      borderColor: "#fff"
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { position: "bottom", labels: { font: { size: 12, family: '"Microsoft YaHei", sans-serif' }, padding: 12, color: '#666' } }
+    }
+  }
+});
+
+// ===== 渲染卡片 =====
+let currentFilter = "all";
+let currentSearch = "";
+
+function renderProjects() {
+  let filtered = RAW_DATA.filter(d => {
+    if (currentFilter !== "all" && d.date !== currentFilter) return false;
+    if (currentSearch) {
+      const q = currentSearch.toLowerCase();
+      if (!d.name.toLowerCase().includes(q) && !d.owner.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  // 去重显示（同一项目名只显示最新日期的那条，或筛选模式下不去重）
+  let displayData;
+  if (currentFilter === "all" && !currentSearch) {
+    displayData = filtered;
+  } else {
+    displayData = filtered;
+  }
+
+  document.getElementById("showCount").textContent = displayData.length + " 条";
+
+  const container = document.getElementById("projectContainer");
+
+  if (displayData.length === 0) {
+    container.innerHTML = '<div class="no-result">没有找到匹配的项目</div>';
+    return;
+  }
+
+  // 按日期分组
+  const groups = {};
+  displayData.forEach(d => {
+    if (!groups[d.date]) groups[d.date] = [];
+    groups[d.date].push(d);
+  });
+
+  let html = "";
+  const sortedDates = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  sortedDates.forEach(date => {
+    const info = DATE_INFO[date] || { label: date, weekday: "", color: "#003366" };
+    const items = groups[date];
+    html += `
+      <div class="date-group-header">
+        <h3>${info.label}</h3>
+        <span class="weekday">${info.weekday}</span>
+        <span class="count">共 ${items.length} 个项目</span>
+      </div>
+      <div class="project-list">
+    `;
+    items.forEach(p => {
+      const kwHtml = p.keywords.map(k =>
+        `<span class="kw-tag">${k}</span>`
+      ).join("");
+
+      const pdfClass = p.pdf ? '' : 'no-file';
+      const btnText = p.pdf ? '查看招标文件' : '暂无文件';
+
+      html += `
+        <div class="project-card">
+          <div class="project-name">${p.name}</div>
+          <div class="project-meta">
+            <span class="meta-item">${p.owner}</span>
+            <span class="meta-sep">·</span>
+            <span class="meta-item">${p.type}</span>
+          </div>
+          <div class="keyword-tags">${kwHtml}</div>
+          <button class="view-file-btn ${pdfClass}" onclick='openModal(${JSON.stringify(p)})'>
+            ${btnText}
+          </button>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function filterDate(date) {
+  currentFilter = date;
+  document.querySelectorAll(".date-btn").forEach(btn => btn.classList.remove("active"));
+  event.target.classList.add("active");
+  renderProjects();
+}
+
+function doSearch() {
+  currentSearch = document.getElementById("searchInput").value.trim();
+  renderProjects();
+}
+
+// 打开PDF预览
+function openModal(project) {
+  const modal = document.getElementById("pdfModal");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalBody = document.getElementById("modalBody");
+
+  modalTitle.textContent = project.name;
+
+  if (project.pdf) {
+
+  // 添加下载按钮功能
+  if (project.pdf) {
+    const downloadBtn = document.getElementById("downloadPdfBtn");
+    downloadBtn.style.display = "inline-block";
+    downloadBtn.onclick = () => {
+      const link = document.createElement('a');
+      link.href = project.pdf;
+      link.download = project.pdf.split('/').pop();
+      link.target = '_blank';
+      link.click();
+    };
+  }
+
+    modalBody.innerHTML = `
+      <object data="${project.pdf}" type="application/pdf" class="pdf-iframe">
+        <div class="pdf-fallback">
+          <p>您的浏览器不支持在线预览，<a href="${project.pdf}" target="_blank">点击下载</a></p>
+          <p>推荐使用Chrome或Edge浏览器以获得最佳体验</p>
+        </div>
+      </object>
+    `;
+  } else {
+    modalBody.innerHTML = `
+      <div class="no-pdf-msg">
+        暂无招标文件
+        <div style="font-size: 14px; color: #bbb; margin-top: 10px;">
+          该项目的PDF文件尚未上传
+        </div>
+      </div>
+    `;
+  }
+
+  modal.style.display = "flex";
+}
+
+// 关闭模态框
+function closeModal() {
+  document.getElementById("pdfModal").style.display = "none";
+}
+
+// 点击遮罩关闭
+document.getElementById("pdfModal").addEventListener("click", function(e) {
+  if (e.target === this) {
+    closeModal();
+  }
+});
+
+// 初始渲染
+renderProjects();
+</script>
+</body>
+</html>

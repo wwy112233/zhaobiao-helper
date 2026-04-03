@@ -1,0 +1,11 @@
+{
+  "name": "hefei-tender-monitor",
+  "version": "1.0.0",
+  "description": "合肥AI评标监控平台",
+  "scripts": {
+    "start": "python -m http.server 3000"
+  },
+  "keywords": ["tender", "monitor", "ai"],
+  "author": "",
+  "license": "MIT"
+}
